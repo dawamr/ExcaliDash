@@ -66,12 +66,26 @@ const normalizeOrigins = (rawOrigins?: string): string[] => {
   const removeTrailingSlash = (origin: string) =>
     origin.endsWith("/") ? origin.slice(0, -1) : origin;
 
+  const canonicalizeOrigin = (origin: string): string => {
+    try {
+      const url = new URL(origin);
+      if (url.protocol !== "http:" && url.protocol !== "https:") return origin;
+      const defaultPort =
+        url.protocol === "https:" ? "443" : url.protocol === "http:" ? "80" : "";
+      const port = url.port && url.port !== defaultPort ? `:${url.port}` : "";
+      return `${url.protocol}//${url.hostname}${port}`;
+    } catch {
+      return origin;
+    }
+  };
+
   const parsed = rawOrigins
     .split(",")
     .map((origin) => origin.trim())
     .filter((origin) => origin.length > 0)
     .map(ensureProtocol)
-    .map(removeTrailingSlash);
+    .map(removeTrailingSlash)
+    .map(canonicalizeOrigin);
 
   return parsed.length > 0 ? parsed : [fallback];
 };
